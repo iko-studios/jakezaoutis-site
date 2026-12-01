@@ -216,6 +216,10 @@
     color:var(--ink-dim); cursor:pointer;
   }
   .lightbox-carousel-nav button:hover{ color:var(--blue); border-color:var(--blue); }
+  .lightbox-reel video{
+    width:100%; height:auto; max-height:70vh; display:block;
+    background:#000; border-radius:6px; aspect-ratio:4/3; object-fit:contain;
+  }
   .lightbox-carousel-counter{
     font-family:'Space Mono', monospace; font-size:.68rem; color:var(--ink-faint);
   }
@@ -943,6 +947,15 @@
         <div class="tile-meta"><span>Director, Editor</span></div>
       </div>
     </div>
+    <div class="tile" data-genre="Directing" data-medium="video" data-year="2026" data-client="Hey, Nothing" data-videos="assets/work/hey-nothing-tour-moments/01.mp4,assets/work/hey-nothing-tour-moments/02.mp4,assets/work/hey-nothing-tour-moments/03.mp4,assets/work/hey-nothing-tour-moments/04.mp4,assets/work/hey-nothing-tour-moments/05.mp4,assets/work/hey-nothing-tour-moments/06.mp4,assets/work/hey-nothing-tour-moments/07.mp4,assets/work/hey-nothing-tour-moments/08.mp4,assets/work/hey-nothing-tour-moments/09.mp4,assets/work/hey-nothing-tour-moments/10.mp4,assets/work/hey-nothing-tour-moments/11.mp4,assets/work/hey-nothing-tour-moments/12.mp4,assets/work/hey-nothing-tour-moments/13.mp4,assets/work/hey-nothing-tour-moments/14.mp4,assets/work/hey-nothing-tour-moments/15.mp4,assets/work/hey-nothing-tour-moments/16.mp4,assets/work/hey-nothing-tour-moments/17.mp4,assets/work/hey-nothing-tour-moments/18.mp4,assets/work/hey-nothing-tour-moments/19.mp4,assets/work/hey-nothing-tour-moments/20.mp4" data-preview="assets/work/hey-nothing-tour-moments/preview.mp4">
+      <div class="tile-img" style="background:linear-gradient(160deg,#2a1410,#0c0b09);"></div>
+      <div class="tile-num">19</div>
+      <div class="play-tag"><span class="dot"></span>Playing</div>
+      <div class="tile-info">
+        <div class="tile-title">Hey, Nothing — Tour Moments</div>
+        <div class="tile-meta"><span>Cinematographer</span></div>
+      </div>
+    </div>
     <div class="tile" data-genre="Photography" data-medium="photo" data-year="2024" data-client="Mumford &amp; Sons" data-images="assets/work/mumford-and-sons/01.jpg,assets/work/mumford-and-sons/02.jpg,assets/work/mumford-and-sons/03.jpg,assets/work/mumford-and-sons/04.jpg,assets/work/mumford-and-sons/05.jpg,assets/work/mumford-and-sons/06.jpg,assets/work/mumford-and-sons/07.jpg,assets/work/mumford-and-sons/08.jpg">
       <div class="tile-img" style="background:linear-gradient(160deg,#2a2420,#0c0b09);"></div>
       <div class="tile-num">11</div>
@@ -1336,9 +1349,9 @@
   }
 
   rows.forEach(tile=>{
-    if (tile.dataset.medium !== 'video' || !tile.dataset.embedUrl) return;
+    if (tile.dataset.medium !== 'video' || !(tile.dataset.embedUrl || tile.dataset.videos)) return;
     const imgEl = tile.querySelector('.tile-img');
-    const embedUrl = tile.dataset.embedUrl;
+    const embedUrl = tile.dataset.embedUrl || '';
     const localPreview = tile.dataset.preview || null;
     let youTubeId = null;
     try {
@@ -1464,6 +1477,54 @@
     lightboxBody.appendChild(wrap);
   }
 
+  // Video reel: one <video> at a time with prev/next; plays on to the
+  // next clip when one ends. Only the current clip is loaded.
+  function renderReel(){
+    const clips = carouselState.images;
+    let wrap = lightboxBody.querySelector('.lightbox-reel');
+    if (!wrap){
+      wrap = document.createElement('div');
+      wrap.className = 'lightbox-carousel lightbox-reel';
+      const video = document.createElement('video');
+      video.controls = true;
+      video.playsInline = true;
+      video.preload = 'auto';
+      video.addEventListener('ended', ()=>{
+        if (carouselState.index < clips.length - 1){
+          carouselState.index++;
+          renderReel();
+        }
+      });
+      wrap.appendChild(video);
+
+      const nav = document.createElement('div');
+      nav.className = 'lightbox-carousel-nav';
+      const prevBtn = document.createElement('button');
+      prevBtn.type = 'button';
+      prevBtn.textContent = '‹ Prev';
+      prevBtn.addEventListener('click', ()=>{
+        carouselState.index = (carouselState.index - 1 + clips.length) % clips.length;
+        renderReel();
+      });
+      const counter = document.createElement('span');
+      counter.className = 'lightbox-carousel-counter';
+      const nextBtn = document.createElement('button');
+      nextBtn.type = 'button';
+      nextBtn.textContent = 'Next ›';
+      nextBtn.addEventListener('click', ()=>{
+        carouselState.index = (carouselState.index + 1) % clips.length;
+        renderReel();
+      });
+      nav.append(prevBtn, counter, nextBtn);
+      wrap.appendChild(nav);
+      lightboxBody.appendChild(wrap);
+    }
+    const video = wrap.querySelector('video');
+    video.src = clips[carouselState.index];
+    video.play().catch(()=>{ /* autoplay with sound may be blocked; controls are there */ });
+    wrap.querySelector('.lightbox-carousel-counter').textContent = (carouselState.index + 1) + ' / ' + clips.length;
+  }
+
   function openLightbox(tile){
     const title = tile.querySelector('.tile-title') ? tile.querySelector('.tile-title').textContent : '';
     const medium = tile.dataset.medium;
@@ -1474,7 +1535,12 @@
     titleEl.textContent = title;
     lightboxBody.appendChild(titleEl);
 
-    if (medium === 'video'){
+    if (medium === 'video' && tile.dataset.videos){
+      // Multi-clip project: flip through self-hosted clips one at a time
+      const clips = tile.dataset.videos.split(',').map(s=> s.trim()).filter(Boolean);
+      carouselState = { images: clips, index: 0, kind: 'video' };
+      renderReel();
+    } else if (medium === 'video'){
       const embedUrl = tile.dataset.embedUrl;
       if (embedUrl){
         const wrap = document.createElement('div');
@@ -1506,6 +1572,7 @@
   function closeLightbox(){
     lightbox.hidden = true;
     lightboxBody.innerHTML = '';
+    carouselState = { images: [], index: 0 };
     document.body.style.overflow = '';
   }
 
@@ -1518,13 +1585,14 @@
     if (lightbox.hidden) return;
     if (e.key === 'Escape') closeLightbox();
     if (carouselState.images.length > 1){
+      const render = carouselState.kind === 'video' ? renderReel : renderCarousel;
       if (e.key === 'ArrowLeft'){
         carouselState.index = (carouselState.index - 1 + carouselState.images.length) % carouselState.images.length;
-        renderCarousel();
+        render();
       }
       if (e.key === 'ArrowRight'){
         carouselState.index = (carouselState.index + 1) % carouselState.images.length;
-        renderCarousel();
+        render();
       }
     }
   });
