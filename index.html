@@ -646,7 +646,7 @@
   .tile-grid.carousel{
     display:block;
     position:relative;
-    height:clamp(360px, 56vh, 580px);
+    height:clamp(380px, 60vh, 620px);
     margin-top:-1.5rem;
     padding:0;
     perspective:1500px;
@@ -657,8 +657,9 @@
     user-select:none; -webkit-user-select:none;
   }
   .tile-grid.carousel.dragging{ cursor:grabbing; }
+  .tile-grid.carousel.no-anim .tile{ transition:none !important; }
   .carousel-ring{
-    position:absolute; left:50%; top:50%;
+    position:absolute; left:50%; top:46%;
     width:0; height:0;
     transform-style:preserve-3d;
     will-change:transform;
@@ -681,7 +682,7 @@
     transition:opacity .4s ease;
   }
   .tile-grid.carousel .tile.pulled{
-    transform:rotateY(var(--a)) translateZ(calc(var(--r) + var(--pull))) rotateY(var(--face, 0deg)) scale(1.25) !important;
+    transform:rotateY(var(--a)) translateZ(calc(var(--r) + var(--pull))) rotateY(var(--face, 0deg)) scale(1.15) !important;
     box-shadow:0 40px 90px rgba(0,0,0,.85);
     z-index:40;
   }
@@ -1575,10 +1576,11 @@
     let target = null;          // angle to glide to (touch: bring a tile to the front)
 
     function sizes(){
-      const w = grid.clientWidth;
-      const cw = Math.round(Math.max(180, Math.min(360, w * (w < 700 ? .56 : .26))));
+      const w = grid.clientWidth, h = grid.clientHeight;
+      // sized by width, but never so big that a pulled-out tile overflows the stage
+      const cw = Math.round(Math.max(170, Math.min(360, w * (w < 700 ? .56 : .26), h * .5)));
       grid.style.setProperty('--cw', cw + 'px');
-      grid.style.setProperty('--pull', Math.round(cw * .8) + 'px');
+      grid.style.setProperty('--pull', Math.round(cw * .6) + 'px');
       return cw;
     }
 
@@ -1600,7 +1602,9 @@
         t.classList.remove('pulled');
       });
       pulled = null; theta = 0; target = null;
+      grid.classList.add('no-anim');            // snap into the ring, no fly-in
       render(true);
+      requestAnimationFrame(()=> requestAnimationFrame(()=> grid.classList.remove('no-anim')));
     }
 
     function norm(d){ d = ((d % 360) + 540) % 360 - 180; return d; } // -180..180
