@@ -658,6 +658,7 @@
   }
   .tile-grid.carousel.dragging{ cursor:grabbing; }
   .tile-grid.carousel.no-anim .tile{ transition:none !important; }
+  @media (max-width:700px){ .tile-grid.carousel{ height:clamp(320px, 46vh, 420px); margin-top:-.5rem; } }
   .carousel-ring{
     position:absolute; left:50%; top:46%;
     width:0; height:0;
