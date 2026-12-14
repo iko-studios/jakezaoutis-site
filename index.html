@@ -716,13 +716,14 @@
   .tile-grid.carousel .tile.pulled{ z-index:40; }
 
   /* caption under the wheel: the hovered project's title + credit */
-  .projector-caption{
-    position:absolute; left:50%; bottom:1.4rem; transform:translateX(-50%);
-    width:min(90%, 640px); text-align:center; pointer-events:none;
+  .projector-caption{ /* sits in the empty middle of the wheel */
+    position:absolute; left:50%; top:44%; transform:translate(-50%, -50%);
+    width:min(70%, 420px); text-align:center; pointer-events:none;
+    z-index:0;
   }
   .projector-caption .pc-title{
     font-family:'Space Mono', monospace; font-weight:700;
-    font-size:clamp(.8rem, 1.6vw, 1rem); color:var(--ink);
+    font-size:clamp(.85rem, 1.7vw, 1.15rem); color:var(--ink); line-height:1.35;
     min-height:1.4em;
     transition:opacity .25s ease;
   }
@@ -1641,8 +1642,8 @@
 
     function sizes(){
       const w = grid.clientWidth, h = grid.clientHeight, n = Math.max(items.length, 8);
-      R = Math.round(.38 * Math.min(h * 1.05, w * (w < 700 ? 1.45 : .95)));
-      cw = Math.round(Math.max(84, Math.min(210, (2 * Math.PI * R) / (n * .92))));
+      R = Math.round(w < 700 ? .42 * Math.min(h * 1.05, w * 1.45) : .5 * Math.min(h * 1.15, w * .95));
+      cw = Math.round(Math.max(84, Math.min(220, (2 * Math.PI * R) / (n * .8))));
       grid.style.setProperty('--cw', cw + 'px');
     }
 
