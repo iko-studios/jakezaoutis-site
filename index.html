@@ -1779,7 +1779,7 @@
       if (!canHover && t !== pulled){
         e.stopPropagation(); e.preventDefault();
         const i = items.indexOf(t);
-        target = theta + norm(FRONT - (i * step) - theta);
+        target = theta + norm(180 - (i * step) - theta);   // bottom centre of the wheel
         release(pulled);
         setTimeout(()=> pull(t), 420);
         return;
