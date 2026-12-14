@@ -646,10 +646,11 @@
   .tile-grid.carousel{
     display:block;
     position:relative;
-    height:clamp(400px, 64vh, 640px);
+    height:clamp(360px, 56vh, 580px);
+    margin-top:-1.5rem;
     padding:0;
-    perspective:1700px;
-    perspective-origin:50% 42%;
+    perspective:1500px;
+    perspective-origin:50% 38%;
     overflow:hidden;
     cursor:grab;
     touch-action:pan-y;
@@ -680,7 +681,7 @@
     transition:opacity .4s ease;
   }
   .tile-grid.carousel .tile.pulled{
-    transform:rotateY(var(--a)) translateZ(calc(var(--r) + var(--pull))) rotateY(var(--face, 0deg)) scale(1.18) !important;
+    transform:rotateY(var(--a)) translateZ(calc(var(--r) + var(--pull))) rotateY(var(--face, 0deg)) scale(1.25) !important;
     box-shadow:0 40px 90px rgba(0,0,0,.85);
     z-index:40;
   }
@@ -1575,9 +1576,9 @@
 
     function sizes(){
       const w = grid.clientWidth;
-      const cw = Math.round(Math.max(170, Math.min(300, w * (w < 700 ? .52 : .2))));
+      const cw = Math.round(Math.max(180, Math.min(360, w * (w < 700 ? .56 : .26))));
       grid.style.setProperty('--cw', cw + 'px');
-      grid.style.setProperty('--pull', Math.round(cw * .55) + 'px');
+      grid.style.setProperty('--pull', Math.round(cw * .8) + 'px');
       return cw;
     }
 
@@ -1607,7 +1608,7 @@
     // Pause preview videos on the far side of the ring to save the CPU.
     let lastShade = 0;
     function render(force){
-      ring.style.transform = `translateZ(${-radius}px) rotateX(-4deg) rotateY(${theta}deg)`;
+      ring.style.transform = `translateZ(${-radius}px) rotateX(-6deg) rotateY(${theta}deg)`;
       const now = performance.now();
       if (!force && now - lastShade < 120) return;
       lastShade = now;
