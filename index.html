@@ -651,7 +651,7 @@
     min-height:520px; max-height:980px;
     padding:0;
     perspective:1300px;
-    perspective-origin:50% 44%;
+    perspective-origin:50% 50%;
     overflow:hidden;
     cursor:grab;
     touch-action:pan-y;
@@ -660,7 +660,7 @@
   }
   .tile-grid.carousel.dragging{ cursor:grabbing; }
   .carousel-ring{
-    position:absolute; left:50%; top:44%;
+    position:absolute; left:50%; top:50%;
     width:0; height:0;
     transform-style:preserve-3d;
     will-change:transform;
@@ -717,7 +717,7 @@
 
   /* caption under the wheel: the hovered project's title + credit */
   .projector-caption{ /* sits in the empty middle of the wheel */
-    position:absolute; left:50%; top:44%; transform:translate(-50%, -50%);
+    position:absolute; left:50%; top:50%; transform:translate(-50%, -50%);
     width:min(70%, 420px); text-align:center; pointer-events:none;
     z-index:0;
   }
@@ -1658,6 +1658,31 @@
       state = items.map((t, i)=>({ lift:0, seed: i * 1.7 + .3 }));
       pulled = null; target = null; theta = 0;
       setCaption(null);
+      draw(performance.now(), 0, true);
+      fit();
+    }
+
+    // Shrink the wheel until its top and bottom slides sit inside the stage
+    // with a clear margin (measured from what's actually on screen, so it
+    // works for any window size). The sides may still run off on phones.
+    function fit(){
+      const n = Math.max(items.length, 8);
+      for (let k = 0; k < 6; k++){
+        const g = grid.getBoundingClientRect();
+        const m = Math.max(28, g.height * .06);
+        let top = Infinity, bottom = -Infinity;
+        [0, step / 2].forEach(off=>{               // check two wheel positions
+          theta = off; draw(performance.now(), 0, true);
+          items.forEach(el=>{ const r = el.getBoundingClientRect(); top = Math.min(top, r.top); bottom = Math.max(bottom, r.bottom); });
+        });
+        theta = 0;
+        const cy = g.top + g.height / 2;
+        const f = Math.min(1, (cy - g.top - m) / Math.max(1, cy - top), (g.bottom - m - cy) / Math.max(1, bottom - cy));
+        if (f > .985) break;
+        R = Math.round(R * f * .99);
+        cw = Math.round(Math.max(70, Math.min(220, (2 * Math.PI * R) / (n * .8))));
+        grid.style.setProperty('--cw', cw + 'px');
+      }
       draw(performance.now(), 0, true);
     }
 
