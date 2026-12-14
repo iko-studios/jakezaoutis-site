@@ -1641,6 +1641,9 @@
     let dragging = false, dragMoved = false, lastX = 0, lastY = 0, lastT = 0;
 
     function sizes(){
+      // the stage fills exactly what's left of the window below the Video/Photo row
+      const topOnPage = grid.getBoundingClientRect().top + window.scrollY;
+      grid.style.height = Math.max(400, Math.round(window.innerHeight - topOnPage - 12)) + 'px';
       const w = grid.clientWidth, h = grid.clientHeight, n = Math.max(items.length, 8);
       R = Math.round(w < 700 ? .42 * Math.min(h * 1.05, w * 1.45) : .5 * Math.min(h * 1.15, w * .95));
       cw = Math.round(Math.max(84, Math.min(220, (2 * Math.PI * R) / (n * .8))));
