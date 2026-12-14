@@ -639,63 +639,117 @@
     font-size:.64rem; letter-spacing:.1em; color:var(--ink-faint); text-transform:uppercase;
   }
 
-  /* ============ 3D CAROUSEL (project gallery) ============ */
-  /* The tiles stay in #grid as the source of truth; JS moves the visible
-     ones into a spinning 3D ring. Hover pulls a tile out toward you, click
-     plays it full screen. */
+  /* ============ SLIDE-PROJECTOR WHEEL (project gallery) ============ */
+  /* Tiles stay in #grid as the source of truth; JS moves the visible ones onto
+     a tilted wheel, like 35mm slides in a projector tray. Each tile is drawn as
+     a slide: a square cream mount with the project playing in the window.
+     Hover lifts a slide out toward you; click projects it full screen. */
   .tile-grid.carousel{
     display:block;
     position:relative;
-    height:clamp(380px, 60vh, 620px);
-    margin-top:-1.5rem;
+    height:calc(100svh - var(--header-h) - 6rem);
+    min-height:520px; max-height:980px;
     padding:0;
-    perspective:1500px;
-    perspective-origin:50% 38%;
+    perspective:1000px;
+    perspective-origin:50% 46%;
     overflow:hidden;
     cursor:grab;
     touch-action:pan-y;
     user-select:none; -webkit-user-select:none;
+    background:radial-gradient(ellipse 60% 55% at 50% 46%, rgba(255,236,200,.06), transparent 70%);
   }
   .tile-grid.carousel.dragging{ cursor:grabbing; }
-  .tile-grid.carousel.no-anim .tile{ transition:none !important; }
-  @media (max-width:700px){ .tile-grid.carousel{ height:clamp(270px, 38vh, 340px); margin-top:-1rem; } }
   .carousel-ring{
     position:absolute; left:50%; top:46%;
     width:0; height:0;
     transform-style:preserve-3d;
     will-change:transform;
   }
+  /* the slide */
   .tile-grid.carousel .tile{
     position:absolute;
-    width:var(--cw); height:calc(var(--cw) * .75);
-    left:calc(var(--cw) / -2); top:calc(var(--cw) * -.375);
+    width:var(--cw); height:var(--cw);
+    left:calc(var(--cw) / -2); top:calc(var(--cw) / -2);
     aspect-ratio:auto;
     opacity:1 !important;
-    backface-visibility:hidden; -webkit-backface-visibility:hidden;
-    transform:rotateY(var(--a)) translateZ(var(--r)) !important;
-    transition:transform .5s cubic-bezier(.2,.8,.2,1), box-shadow .5s ease !important;
-    box-shadow:0 18px 40px rgba(0,0,0,.55);
-    border-radius:3px;
+    transition:none !important;
+    background:#e9e3d4;                       /* slide mount */
+    background-image:linear-gradient(160deg, rgba(255,255,255,.35), rgba(0,0,0,.06));
+    border-radius:calc(var(--cw) * .06);
+    box-shadow:0 1px 0 rgba(255,255,255,.4) inset, 0 14px 30px rgba(0,0,0,.6);
+    overflow:visible;
+    filter:var(--fx, none);
+    will-change:transform, filter;
   }
-  .tile-grid.carousel .tile::after{ /* depth shading: tiles further round the ring sink into the dark */
-    content:""; position:absolute; inset:0; z-index:4; pointer-events:none;
+  .tile-grid.carousel .tile:hover{ transform:none; box-shadow:0 1px 0 rgba(255,255,255,.4) inset, 0 14px 30px rgba(0,0,0,.6); }
+  /* picture window (4:3) */
+  .tile-grid.carousel .tile .tile-img{
+    inset:auto;
+    left:12%; right:12%; top:22%; height:57%;
+    border-radius:calc(var(--cw) * .025);
+    overflow:hidden;
+    background-color:#111;
+    box-shadow:0 0 0 1px rgba(0,0,0,.35);
+    animation:none !important;
+  }
+  /* printing on the mount */
+  .tile-grid.carousel .tile .tile-num{
+    top:7.5%; left:12%; mix-blend-mode:normal;
+    color:#4a4540; font-size:max(8px, calc(var(--cw) * .055));
+  }
+  .tile-grid.carousel .tile::before{
+    content:"jake zaoutis";
+    position:absolute; left:0; right:0; bottom:6.5%; z-index:3;
+    text-align:center;
+    font-family:'Klaus B Fraktur', serif;
+    font-size:max(9px, calc(var(--cw) * .085));
+    color:#4a4540; letter-spacing:.02em;
+    pointer-events:none;
+  }
+  .tile-grid.carousel .tile::after{ /* depth shading */
+    content:""; position:absolute; inset:0; z-index:6; pointer-events:none;
+    border-radius:inherit;
     background:#000; opacity:var(--shade, 0);
-    transition:opacity .4s ease;
   }
-  .tile-grid.carousel .tile.pulled{
-    transform:rotateY(var(--a)) translateZ(calc(var(--r) + var(--pull))) rotateY(var(--face, 0deg)) scale(1.15) !important;
-    box-shadow:0 40px 90px rgba(0,0,0,.85);
-    z-index:40;
+  .tile-grid.carousel .tile .tile-info,
+  .tile-grid.carousel .tile .play-tag{ display:none; }
+  .tile-grid.carousel .tile.pulled{ z-index:40; }
+
+  /* caption under the wheel: the hovered project's title + credit */
+  .projector-caption{
+    position:absolute; left:50%; bottom:1.4rem; transform:translateX(-50%);
+    width:min(90%, 640px); text-align:center; pointer-events:none;
   }
-  .tile-grid.carousel .tile.pulled::after{ opacity:0; }
-  .tile-grid.carousel .tile.pulled .tile-info{ opacity:1; transform:translateY(0); }
-  .tile-grid.carousel .tile.pulled .play-tag{ opacity:1; }
-  .tile-grid.carousel .tile:hover{ box-shadow:0 40px 90px rgba(0,0,0,.85); }
-  .carousel-hint{
-    position:absolute; left:50%; bottom:.9rem; transform:translateX(-50%);
-    font-family:'Space Mono', monospace; font-size:.58rem; letter-spacing:.16em; text-transform:uppercase;
-    color:var(--ink-faint); pointer-events:none; white-space:nowrap;
-    transition:opacity .6s ease;
+  .projector-caption .pc-title{
+    font-family:'Space Mono', monospace; font-weight:700;
+    font-size:clamp(.8rem, 1.6vw, 1rem); color:var(--ink);
+    min-height:1.4em;
+    transition:opacity .25s ease;
+  }
+  .projector-caption .pc-meta{
+    margin-top:.3rem;
+    font-family:'Space Mono', monospace; font-size:.6rem; letter-spacing:.16em; text-transform:uppercase;
+    color:var(--ink-faint);
+  }
+  .projector-caption.empty .pc-title{ opacity:0; }
+
+  /* projector flash when a slide is clicked */
+  .projector-flash{
+    position:fixed; inset:0; z-index:300; pointer-events:none;
+    background:radial-gradient(ellipse at center, #fff8e6 0%, rgba(255,244,220,.85) 40%, rgba(0,0,0,0) 75%);
+    opacity:0;
+  }
+  .projector-flash.go{ animation:projFlash .55s ease-out; }
+  @keyframes projFlash{
+    0%{ opacity:0; } 18%{ opacity:.95; } 30%{ opacity:.55; } 42%{ opacity:.85; } 100%{ opacity:0; }
+  }
+  .lightbox.fs.flicker .lightbox-body{ animation:projFlicker .7s steps(1) 1; }
+  @keyframes projFlicker{
+    0%{ filter:brightness(1.9); } 12%{ filter:brightness(.6); } 22%{ filter:brightness(1.4); }
+    34%{ filter:brightness(.85); } 48%{ filter:brightness(1.1); } 60%,100%{ filter:none; }
+  }
+  @media (max-width:700px){
+    .tile-grid.carousel{ height:calc(100svh - 11rem); min-height:460px; }
   }
 
   /* ============ FULL-SCREEN PLAYER ============ */
@@ -776,6 +830,7 @@
 <div class="reticle" id="reticle"></div>
 
 <!-- Project lightbox: opens on tile click, plays video embeds or photo carousels -->
+<div class="projector-flash" id="projectorFlash" aria-hidden="true"></div>
 <div class="lightbox" id="lightbox" hidden>
   <div class="lightbox-backdrop" id="lightboxBackdrop"></div>
   <div class="lightbox-panel">
@@ -1550,81 +1605,107 @@
   });
 
   // ============================================================
-  // 3D CAROUSEL — the project gallery as a slowly spinning ring.
-  // Hover a project to pull it out of the ring (the ring eases to a stop);
-  // click to play it full screen. Drag / swipe to spin it yourself.
-  // On touch screens: tap once to pull a project to the front, tap again to play.
+  // SLIDE-PROJECTOR WHEEL — the project gallery as 35mm slides on a tilted,
+  // slowly turning wheel. Near slides are big and sharp, far ones soft and
+  // dim; spinning fast adds colour fringing. Hover lifts a slide out toward
+  // you (the wheel eases to a stop); click projects it full screen.
+  // Drag / swipe spins the wheel. Touch: tap once to bring a slide forward,
+  // tap again to play.
   // ============================================================
   const carousel = (function(){
     const grid = document.getElementById('grid');
     const ring = document.createElement('div');
     ring.className = 'carousel-ring';
-    const hint = document.createElement('div');
-    hint.className = 'carousel-hint';
+    const caption = document.createElement('div');
+    caption.className = 'projector-caption empty';
+    caption.innerHTML = '<div class="pc-title"></div><div class="pc-meta"></div>';
+    const capTitle = caption.querySelector('.pc-title'), capMeta = caption.querySelector('.pc-meta');
     grid.classList.add('carousel');
-    grid.append(ring, hint);
+    grid.append(ring, caption);
 
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const canHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-    hint.textContent = canHover ? 'Drag to spin · Hover to look · Click to play' : 'Swipe to spin · Tap to look · Tap again to play';
+    const HINT = canHover ? 'Drag to spin · Hover to look · Click to project' : 'Swipe to spin · Tap to look · Tap again to project';
+    capMeta.textContent = HINT;
 
-    let items = [], step = 0, radius = 0;
-    let theta = 0;              // ring rotation (deg)
-    let speed = 0;              // current deg/sec
-    const cruise = reduceMotion ? 0 : -5;   // auto-spin deg/sec
-    let pulled = null, hovering = false;
-    let dragging = false, dragMoved = false, lastX = 0, lastT = 0, velocity = 0;
-    let target = null;          // angle to glide to (touch: bring a tile to the front)
+    // wheel tilt (deg): top leans away, wheel turned a little to the left
+    const TX = 30, TY = -16;
+    const rad = d => d * Math.PI / 180;
+    const sTX = Math.sin(rad(TX)), cTX = Math.cos(rad(TX)), sTY = Math.sin(rad(TY)), cTY = Math.cos(rad(TY));
+
+    let items = [], state = [], step = 0, R = 0, cw = 0;
+    let theta = 0, speed = 0, velocity = 0;
+    const cruise = reduceMotion ? 0 : 6;      // deg/sec
+    let pulled = null, hovering = false, target = null;
+    let dragging = false, dragMoved = false, lastX = 0, lastY = 0, lastT = 0;
 
     function sizes(){
-      const w = grid.clientWidth, h = grid.clientHeight;
-      // sized by width, but never so big that a pulled-out tile overflows the stage
-      const cw = Math.round(Math.max(170, Math.min(360, w * (w < 700 ? .56 : .26), h * .5)));
+      const w = grid.clientWidth, h = grid.clientHeight, n = Math.max(items.length, 8);
+      R = Math.round(.44 * Math.min(h * 1.25, w * (w < 700 ? 1.6 : .92)));
+      cw = Math.round(Math.max(84, Math.min(210, (2 * Math.PI * R) / (n * .92))));
       grid.style.setProperty('--cw', cw + 'px');
-      grid.style.setProperty('--pull', Math.round(cw * .6) + 'px');
-      return cw;
     }
 
     function layout(){
       items = [...grid.querySelectorAll('.tile:not(.filtered-out)')];
-      // move visible tiles into the ring; hidden ones stay put in #grid
       grid.querySelectorAll('.tile').forEach(t=>{
-        if (t.classList.contains('filtered-out')){ if (t.parentNode !== grid) grid.insertBefore(t, ring); }
+        if (t.classList.contains('filtered-out')){ if (t.parentNode !== grid) grid.insertBefore(t, ring); t.style.transform = ''; t.style.removeProperty('--fx'); }
         else ring.appendChild(t);
       });
-      const cw = sizes();
-      const n = Math.max(items.length, 6);
-      step = 360 / n;
-      // ring circumference ≈ n tiles + gaps
-      radius = Math.round((n * cw * 1.12) / (2 * Math.PI));
-      grid.style.setProperty('--r', radius + 'px');
-      items.forEach((t, i)=>{
-        t.style.setProperty('--a', (i * step) + 'deg');
-        t.classList.remove('pulled');
-      });
-      pulled = null; theta = 0; target = null;
-      grid.classList.add('no-anim');            // snap into the ring, no fly-in
-      render(true);
-      requestAnimationFrame(()=> requestAnimationFrame(()=> grid.classList.remove('no-anim')));
+      sizes();
+      step = 360 / Math.max(items.length, 1);
+      state = items.map((t, i)=>({ lift:0, seed: i * 1.7 + .3 }));
+      pulled = null; target = null; theta = 0;
+      setCaption(null);
+      draw(performance.now(), 0, true);
     }
 
-    function norm(d){ d = ((d % 360) + 540) % 360 - 180; return d; } // -180..180
+    const norm = d => ((d % 360) + 540) % 360 - 180;
+    // depth (-1 far … 1 near) of the slide at wheel angle phi
+    function depth(phi){
+      const s = Math.sin(rad(phi)), c = Math.cos(rad(phi));
+      return (-c * sTX - s * sTY * cTX);
+    }
+    // the wheel angle that brings a slide nearest to you
+    const FRONT = (function(){ let best = 0, bz = -9; for (let p = -180; p < 180; p += .5){ const z = depth(p); if (z > bz){ bz = z; best = p; } } return best; })();
 
-    // Pause preview videos on the far side of the ring to save the CPU.
-    let lastShade = 0;
-    function render(force){
-      ring.style.transform = `translateZ(${-radius}px) rotateX(-6deg) rotateY(${theta}deg)`;
-      const now = performance.now();
-      if (!force && now - lastShade < 120) return;
-      lastShade = now;
-      items.forEach((t, i)=>{
-        const rel = norm(i * step + theta);              // 0 = facing you
-        const c = Math.cos(rel * Math.PI / 180);
-        t.style.setProperty('--shade', Math.max(0, Math.min(.85, (1 - c) * .55)).toFixed(2));
-        const v = t.querySelector('video.tile-preview-frame');
-        if (v){
-          if (c > -0.05){ if (v.paused) v.play().catch(()=>{}); }
-          else if (!v.paused) v.pause();
+    function setCaption(tile){
+      if (!tile){ caption.classList.add('empty'); capMeta.textContent = HINT; return; }
+      capTitle.textContent = tile.querySelector('.tile-title')?.textContent || '';
+      capMeta.textContent = tile.querySelector('.tile-meta')?.textContent || '';
+      caption.classList.remove('empty');
+    }
+
+    let lastFx = 0;
+    function draw(now, dt, force){
+      ring.style.transform = `translateZ(${-R * .35}px) rotateX(${TX}deg) rotateY(${TY}deg)`;
+      const t = now / 1000;
+      const blurBySpeed = Math.min(6, Math.abs(speed) / 40);   // px, while spinning fast
+      const doFx = force || now - lastFx > 90;
+      if (doFx) lastFx = now;
+      items.forEach((el, i)=>{
+        const st = state[i];
+        const want = el === pulled ? 1 : 0;
+        st.lift += (want - st.lift) * Math.min(1, dt * 7);
+        const L = st.lift, a = i * step, phi = a + theta;
+        const wob = reduceMotion ? 0 : (1 - L);
+        const wx = Math.sin(t * .7 + st.seed) * 14 * wob, wy = Math.cos(t * .55 + st.seed * 1.3) * 18 * wob;
+        const wz = Math.sin(t * .4 + st.seed * .7) * 8 * wob;
+        el.style.transform =
+          `rotateZ(${phi}deg) translateY(${-R}px) rotateZ(${-phi + wz}deg)` +
+          ` rotateY(${-TY * L}deg) rotateX(${-TX * L}deg)` +
+          ` translateZ(${L * cw * 1.6}px) rotateX(${wx}deg) rotateY(${wy}deg) scale(${1 + L * .9})`;
+        if (doFx){
+          const z = depth(phi);                       // -1 far … 1 near
+          const far = (1 - (z + 1) / 2);              // 0 near … 1 far
+          const dof = L > .2 ? 0 : Math.max(0, far - .35) * 5 + blurBySpeed * (.4 + far);
+          const fringe = Math.abs(speed) > 60 && L < .2
+            ? ` drop-shadow(${-(2 + blurBySpeed)}px 0 0 rgba(255,60,60,.55)) drop-shadow(${2 + blurBySpeed}px 0 0 rgba(60,150,255,.55))` : '';
+          el.style.setProperty('--fx', dof > .3 || fringe ? `blur(${dof.toFixed(1)}px)${fringe}` : 'none');
+          el.style.setProperty('--shade', (L > .2 ? 0 : Math.min(.7, far * .75)).toFixed(2));
+          el.style.zIndex = L > .05 ? 50 : Math.round((z + 1) * 10);
+          const v = el.querySelector('video.tile-preview-frame');
+          if (v){ if (z > -.35 || L > .1){ if (v.paused) v.play().catch(()=>{}); } else if (!v.paused) v.pause(); }
         }
       });
     }
@@ -1635,34 +1716,24 @@
       if (!dragging){
         if (target !== null){
           const d = norm(target - theta);
-          theta += d * Math.min(1, dt * 6);
-          if (Math.abs(d) < .05){ theta = target; target = null; }
-          speed = 0;
+          const stepD = d * Math.min(1, dt * 5);
+          speed = stepD / Math.max(dt, .001);
+          theta += stepD;
+          if (Math.abs(d) < .05){ theta = target; target = null; speed = 0; }
         } else {
           const want = (hovering || pulled) ? 0 : cruise;
-          if (Math.abs(velocity) > .5){ speed = velocity; velocity *= Math.pow(.05, dt); }
-          else { velocity = 0; speed += (want - speed) * Math.min(1, dt * (want ? 1.2 : 4)); }
+          if (Math.abs(velocity) > 1){ speed = velocity; velocity *= Math.pow(.08, dt); }
+          else { velocity = 0; speed += (want - speed) * Math.min(1, dt * (want ? 1 : 5)); }
           theta += speed * dt;
         }
       }
-      render(false);
+      draw(now, dt, false);
       requestAnimationFrame(frame);
     }
 
-    function pull(tile){
-      if (pulled && pulled !== tile) pulled.classList.remove('pulled');
-      pulled = tile;
-      // turn the pulled tile square to the viewer
-      const i = items.indexOf(tile);
-      tile.style.setProperty('--face', (-norm(i * step + theta)) + 'deg');
-      tile.classList.add('pulled');
-    }
-    function release(tile){
-      if (tile) tile.classList.remove('pulled');
-      if (!tile || tile === pulled) pulled = null;
-    }
+    function pull(tile){ if (pulled && pulled !== tile) pulled = null; pulled = tile; setCaption(tile); }
+    function release(tile){ if (!tile || tile === pulled){ pulled = null; setCaption(null); } }
 
-    // hover (mouse)
     if (canHover){
       grid.addEventListener('mouseover', e=>{
         const t = e.target.closest('.tile'); if (!t || dragging || t === pulled) return;
@@ -1675,30 +1746,31 @@
       });
     }
 
-    // drag / swipe to spin
+    // drag / swipe spins the wheel (sideways or up/down both work)
     grid.addEventListener('pointerdown', e=>{
       if (e.button !== 0) return;
       dragging = true; dragMoved = false; target = null;
-      lastX = e.clientX; lastT = performance.now(); velocity = 0;
+      lastX = e.clientX; lastY = e.clientY; lastT = performance.now(); velocity = 0;
     });
     window.addEventListener('pointermove', e=>{
       if (!dragging) return;
-      const dx = e.clientX - lastX, now = performance.now();
-      if (!dragMoved && Math.abs(dx) < 6) return;
-      if (!dragMoved){ dragMoved = true; grid.classList.add('dragging'); if (pulled) release(pulled); hovering = false; }
-      const deg = dx * (180 / (Math.PI * radius)) * 1.15;
-      theta += deg;
-      velocity = deg / Math.max(.008, (now - lastT) / 1000);
-      lastX = e.clientX; lastT = now;
+      const dx = e.clientX - lastX, dy = e.clientY - lastY, now = performance.now();
+      if (!dragMoved && Math.hypot(dx, dy) < 6) return;
+      if (!dragMoved){ dragMoved = true; grid.classList.add('dragging'); release(pulled); hovering = false; }
+      // drag along the bottom of the wheel: rightwards = clockwise
+      const deg = (dx - dy * .4) * (180 / (Math.PI * R)) * 1.3;
+      theta -= deg;
+      speed = -deg / Math.max(.008, (now - lastT) / 1000);
+      velocity = speed;
+      lastX = e.clientX; lastY = e.clientY; lastT = now;
     });
     window.addEventListener('pointerup', ()=>{
       if (!dragging) return;
       dragging = false; grid.classList.remove('dragging');
-      velocity = Math.max(-240, Math.min(240, velocity));
+      velocity = Math.max(-400, Math.min(400, velocity));
       if (performance.now() - lastT > 80) velocity = 0;
     });
 
-    // clicks: ignore the click that ends a drag; on touch the first tap pulls
     grid.addEventListener('click', e=>{
       const t = e.target.closest('.tile');
       if (dragMoved){ e.stopPropagation(); e.preventDefault(); dragMoved = false; return; }
@@ -1706,14 +1778,17 @@
       if (!canHover && t !== pulled){
         e.stopPropagation(); e.preventDefault();
         const i = items.indexOf(t);
-        target = theta + norm(-(i * step) - theta);   // glide it to the front
-        if (pulled) release(pulled);
-        setTimeout(()=>{ pull(t); }, 380);
+        target = theta + norm(FRONT - (i * step) - theta);
+        release(pulled);
+        setTimeout(()=> pull(t), 420);
+        return;
       }
+      // projector flash on the way into the full-screen player
+      const flash = document.getElementById('projectorFlash');
+      if (flash){ flash.classList.remove('go'); void flash.offsetWidth; flash.classList.add('go'); }
     }, true);
     grid.addEventListener('click', e=>{ if (!e.target.closest('.tile') && pulled && !canHover) release(pulled); });
 
-    // keyboard: ← → spin one project
     document.addEventListener('keydown', e=>{
       if (!document.getElementById('lightbox').hidden) return;
       if (!document.getElementById('view-home').classList.contains('active')) return;
@@ -1877,7 +1952,8 @@
       }
     }
 
-    lightbox.classList.add('fs');
+    lightbox.classList.add('fs', 'flicker');
+    setTimeout(()=> lightbox.classList.remove('flicker'), 800);
     lightbox.hidden = false;
     document.body.style.overflow = 'hidden';
     // true full screen where the browser allows it (desktop, Android); iPhone gets the full-window player
