@@ -647,8 +647,7 @@
   .tile-grid.carousel{
     display:block;
     position:relative;
-    height:calc(100svh - var(--header-h) - 6rem);
-    min-height:520px; max-height:980px;
+    height:calc(100svh - var(--header-h) - 10rem); /* JS sets the exact height to fit the window */
     padding:0;
     perspective:1300px;
     perspective-origin:50% 50%;
@@ -750,7 +749,7 @@
     34%{ filter:brightness(.85); } 48%{ filter:brightness(1.1); } 60%,100%{ filter:none; }
   }
   @media (max-width:700px){
-    .tile-grid.carousel{ height:calc(100svh - 11rem); min-height:460px; }
+    .tile-grid.carousel{ height:calc(100svh - 15rem); }
   }
 
   /* ============ FULL-SCREEN PLAYER ============ */
